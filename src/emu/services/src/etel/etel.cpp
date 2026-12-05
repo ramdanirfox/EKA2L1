@@ -357,6 +357,8 @@ namespace eka2l1 {
             if (line_ite != phone->lines_.end()) {
                 // Create the subsession
                 new_sub = std::make_unique<etel_line_subsession>(this, *line_ite, server<etel_server>()->legacy_level());
+            } else if (common::compare_ignore_case(name_of_object.value(), u"CUSTOMAPI") == 0) {
+                new_sub = std::make_unique<etel_custom_subsession>(this, server<etel_server>()->legacy_level());
             } else {
                 LOG_ERROR(SERVICE_ETEL, "Unable to open subsession with object name {}", common::ucs2_to_utf8(name_of_object.value()));
             }

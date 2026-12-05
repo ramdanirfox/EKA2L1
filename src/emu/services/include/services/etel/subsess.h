@@ -36,7 +36,8 @@ namespace eka2l1 {
 
     enum etel_subsession_type {
         etel_subsession_type_phone = 0,
-        etel_subsession_type_line = 1
+        etel_subsession_type_line = 1,
+        etel_subsession_type_custom = 2
     };
 
     struct etel_subsession {
@@ -139,6 +140,23 @@ namespace eka2l1 {
 
         etel_subsession_type type() const override {
             return etel_subsession_type_line;
+        }
+    };
+
+    /**
+     * @brief Placeholder for the Nokia custom API ("CUSTOMAPI") subsession, opened on the phone.
+     *
+     * Opening it succeeds so clients which only need the handle can go on; every request
+     * on it is answered as not supported.
+     */
+    struct etel_custom_subsession : public etel_subsession {
+    public:
+        explicit etel_custom_subsession(etel_session *session, const etel_legacy_level lvl);
+
+        void dispatch(service::ipc_context *ctx) override;
+
+        etel_subsession_type type() const override {
+            return etel_subsession_type_custom;
         }
     };
 };

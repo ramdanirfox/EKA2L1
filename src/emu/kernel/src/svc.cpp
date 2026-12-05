@@ -1290,7 +1290,8 @@ namespace eka2l1::epoc {
         process_ptr pr = kern->crr_process();
 
         const std::string server_name = server_name_des.get(pr)->to_std_string(pr);
-        server_ptr server = kern->get_by_name<service::server>(server_name);
+        // Kernel object names are case-insensitive: RANDSVR is registered, "randsvr" is asked for.
+        server_ptr server = kern->get_by_name_and_type<service::server>(server_name, kernel::object_type::server, true);
 
         if (!server) {
             LOG_TRACE(KERNEL, "Create session to unexist server: {}", server_name);
@@ -3900,7 +3901,8 @@ namespace eka2l1::epoc {
         }
 
         std::string server_name = common::ucs2_to_utf8(name_des->to_std_string(target_process));
-        server_ptr server = kern->get_by_name<service::server>(server_name);
+        // Kernel object names are case-insensitive: RANDSVR is registered, "randsvr" is asked for.
+        server_ptr server = kern->get_by_name_and_type<service::server>(server_name, kernel::object_type::server, true);
 
         if (!server) {
             LOG_TRACE(KERNEL, "Create session to unexist server: {}", server_name);
@@ -4725,6 +4727,14 @@ namespace eka2l1::epoc {
         return epoc::error_none;
     }
 
+    std::int32_t physical_device_free_eka1(kernel_system *kern, const std::uint32_t attribute, epoc::eka1_executor *create_info,
+        epoc::request_status *finish_signal, kernel::thread *target_thread) {
+        LOG_TRACE(KERNEL, "Physical device free stubbed");
+
+        finish_status_request_eka1(target_thread, finish_signal, epoc::error_none);
+        return epoc::error_none;
+    }
+
     std::int32_t message2_kill_sender_eka1(kernel_system *kern, const std::uint32_t attribute, epoc::eka1_executor *create_info,
         epoc::request_status *finish_signal, kernel::thread *target_thread) {
         ipc_msg_ptr msg = kern->get_msg(create_info->arg0_);
@@ -5242,6 +5252,9 @@ namespace eka2l1::epoc {
             case epoc::eka1_executor::execute_v80_add_physical_device:
                 return physical_device_add_eka1(kern, attribute, create_info, finish_signal, crr_thread);
 
+            case epoc::eka1_executor::execute_v80_free_physical_device:
+                return physical_device_free_eka1(kern, attribute, create_info, finish_signal, crr_thread);
+
             case epoc::eka1_executor::execute_v80_msg2_kill_sender:
                 return message2_kill_sender_eka1(kern, attribute, create_info, finish_signal, crr_thread);
 
@@ -5453,6 +5466,12 @@ namespace eka2l1::epoc {
             }
         } else {
             LOG_ERROR(KERNEL, "Unsupported epoc version for the executor!");
+        }
+
+        // An executor that nobody implemented must still answer its request, or a guest that waits on the
+        // status (User::WaitForRequest) is blocked forever.
+        if (finish_signal) {
+            finish_status_request_eka1(crr_thread, finish_signal, epoc::error_not_supported);
         }
 
         return epoc::error_general;
@@ -6705,6 +6724,7 @@ namespace eka2l1::epoc {
         BRIDGE_REGISTER(0x8000E6, message_ipc_copy_eka1),
         BRIDGE_REGISTER(0x8000EA, message_queue_notify_space_available),
         BRIDGE_REGISTER(0x8000EB, message_queue_notify_data_available),
+        BRIDGE_REGISTER(0xC0000C, logical_channel_do_request_eka1),
         BRIDGE_REGISTER(0xC0000E, logical_channel_do_control_eka1),
         BRIDGE_REGISTER(0xC0001D, process_resume),
         BRIDGE_REGISTER(0xC00024, process_set_priority_eka1),

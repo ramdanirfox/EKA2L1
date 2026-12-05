@@ -37,4 +37,12 @@ namespace eka2l1 {
         LOG_ERROR(SERVICE_ETEL, "Unimplemented etel subsession opcode {}", ctx->msg->function);
         ctx->complete(epoc::error_not_supported);
     }
+
+    etel_custom_subsession::etel_custom_subsession(etel_session *session, const etel_legacy_level lvl)
+        : etel_subsession(session, lvl) {
+    }
+
+    void etel_custom_subsession::dispatch(service::ipc_context *ctx) {
+        dispatch_unhandled(ctx);
+    }
 }
