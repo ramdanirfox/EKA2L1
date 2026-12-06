@@ -112,3 +112,10 @@ jobs:
         name: eka2l1-${{ steps.git_short_sha.outputs.value }}-android
         path: eka2l1-${{ steps.git_short_sha.outputs.value }}.apk
 
+    - name: Upload unstripped native library (diagnostics)
+      uses: actions/upload-artifact@v7
+      with:
+        name: eka2l1-${{ steps.git_short_sha.outputs.value }}-native-symbols
+        path: src/emu/android/app/build/intermediates/cxx/**/obj/arm64-v8a/libnative-lib.so
+        if-no-files-found: warn
+

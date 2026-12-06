@@ -16,7 +16,11 @@ add_library(native-lib SHARED
         src/launcher.cpp
         src/state.cpp
         src/thread.cpp
+        src/alloc_probe.cpp
         src/native-lib.cpp)
+
+# Diagnostic (wip branch): route every malloc/calloc/realloc in this library through the allocation probe.
+target_link_options(native-lib PRIVATE "-Wl,--wrap=malloc" "-Wl,--wrap=calloc" "-Wl,--wrap=realloc")
 
 target_link_libraries(native-lib PRIVATE
         android
