@@ -668,10 +668,20 @@ namespace eka2l1 {
         }
 
         void thread::wait_for_any_request() {
+            if (kern->get_config()->log_ipc) {
+                LOG_TRACE(KERNEL, "{} waits for any request (pending {})", obj_name, request_sema->count());
+            }
+
             request_sema->wait(0);
         }
 
         void thread::signal_request(int count) {
+            if (kern->get_config()->log_ipc) {
+                kernel::thread *by = kern->crr_thread();
+                LOG_TRACE(KERNEL, "{} gets {} request signal(s) from {} (pending {})", obj_name, count,
+                    by ? by->name() : std::string("host"), request_sema->count());
+            }
+
             request_sema->signal(count);
         }
 

@@ -4131,6 +4131,48 @@ namespace eka2l1::epoc {
         const std::u16string exit_category_u16 = category->to_std_string(target_thread->owning_process());
         finish_status_request_eka1(target_thread, finish_signal, epoc::error_none);
 
+        if (kern->get_config()->log_ipc && (thr == target_thread)) {
+            // Where in the guest code did the panic come from: registers plus the stack words that point into code.
+            kernel::process *pr = target_thread->owning_process();
+            arm::core *cpu = kern->get_cpu();
+
+            auto locate = [&](const address a, std::string &name, address &offset) {
+                for (auto &obj : kern->get_codeseg_list()) {
+                    kernel::codeseg *cs = reinterpret_cast<kernel::codeseg *>(obj.get());
+                    const address base = cs->get_code_run_addr(pr);
+
+                    if (base && (a >= base) && (a < base + cs->get_code_size())) {
+                        name = cs->name();
+                        offset = a - base;
+                        return true;
+                    }
+                }
+
+                return false;
+            };
+
+            std::string mod;
+            address off = 0;
+
+            LOG_TRACE(KERNEL, "Panic context: pc=0x{:X} lr=0x{:X} sp=0x{:X} r0=0x{:X} r1=0x{:X} r2=0x{:X} r3=0x{:X} r4=0x{:X}",
+                cpu->get_pc(), cpu->get_lr(), cpu->get_sp(), cpu->get_reg(0), cpu->get_reg(1), cpu->get_reg(2),
+                cpu->get_reg(3), cpu->get_reg(4));
+
+            if (locate(cpu->get_lr(), mod, off)) {
+                LOG_TRACE(KERNEL, "  lr -> {}+0x{:X}", mod, off);
+            }
+
+            const address sp = cpu->get_sp();
+
+            for (std::uint32_t i = 0; i < 192; i++) {
+                const std::uint32_t *word = eka2l1::ptr<std::uint32_t>(sp + i * 4).get(pr);
+
+                if (word && locate(*word, mod, off)) {
+                    LOG_TRACE(KERNEL, "  stack[+0x{:X}] 0x{:X} -> {}+0x{:X}", i * 4, *word, mod, off);
+                }
+            }
+        }
+
         if (!thr->kill(kernel::entity_exit_type::panic, exit_category_u16, reason)) {
             std::string thr_fullname;
             thr->full_name(thr_fullname);
