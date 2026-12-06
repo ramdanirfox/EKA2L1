@@ -215,6 +215,7 @@ namespace eka2l1::epoc {
             execute_v80_create_chunk_double_ended = 0x54,
             execute_v80_create_chunk_double_ended_global = 0x55,
             execute_v80_share_session = 0x5C,
+            execute_v80_unknown_63 = 0x63,
             execute_v80_property_define = 0x65,
             execute_v80_property_delete = 0x66,
             execute_v80_property_attach = 0x67,

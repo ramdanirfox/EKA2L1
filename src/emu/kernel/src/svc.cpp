@@ -5261,6 +5261,17 @@ namespace eka2l1::epoc {
             case epoc::eka1_executor::execute_v80_msg2_client:
                 return message2_client_eka1(kern, attribute, create_info, finish_signal, crr_thread);
 
+            // The camera server calls this right after it opened its logical channel and waits on the request
+            // status it passes. What the executor does on a device is not known, so it only succeeds.
+            case epoc::eka1_executor::execute_v80_unknown_63:
+                LOG_TRACE(KERNEL, "Unknown executor 0x63 stubbed (arg 0x{:X})", create_info->arg0_);
+
+                if (finish_signal) {
+                    finish_status_request_eka1(crr_thread, finish_signal, epoc::error_none);
+                }
+
+                return epoc::error_none;
+
             case epoc::eka1_executor::execute_v80_property_define:
                 return property_define_eka1(kern, attribute, create_info, finish_signal, crr_thread);
 
