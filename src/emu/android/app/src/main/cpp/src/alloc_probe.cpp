@@ -35,7 +35,17 @@ namespace {
         std::size_t biggest = 0;
     };
 
-    thread_local bool in_probe = false;
+    // A global flag, not thread_local: emulated TLS allocates, which would recurse into the probe.
+    std::atomic_flag probe_busy = ATOMIC_FLAG_INIT;
+
+    bool try_enter() {
+        return !probe_busy.test_and_set(std::memory_order_acquire);
+    }
+
+    void leave() {
+        probe_busy.clear(std::memory_order_release);
+    }
+
     std::atomic<std::uint64_t> total_bytes{ 0 };
     std::atomic<std::uint64_t> bucket_bytes[40];
     std::atomic<std::uint64_t> bucket_calls[40];
@@ -63,10 +73,6 @@ namespace {
     }
 
     void record(std::size_t size) {
-        if (in_probe) {
-            return;
-        }
-
         total_bytes.fetch_add(size, std::memory_order_relaxed);
 
         int bucket = 0;
@@ -80,7 +86,10 @@ namespace {
             return;
         }
 
-        in_probe = true;
+        // Only one thread records a stack at a time; anyone else (or a nested call) just keeps the totals.
+        if (!try_enter()) {
+            return;
+        }
 
         void *frames[MAX_FRAMES];
         unwind_state st{ frames, 0 };
@@ -111,7 +120,7 @@ namespace {
             }
         }
 
-        in_probe = false;
+        leave();
     }
 
     long rss_mb() {
@@ -139,7 +148,6 @@ namespace {
     }
 
     void reporter() {
-        in_probe = true;
         std::uint64_t last = 0;
 
         while (true) {
@@ -151,6 +159,12 @@ namespace {
             }
 
             last = now;
+
+            // Hold the flag for the whole report so allocations made while reporting do not record themselves.
+            while (!try_enter()) {
+                std::this_thread::yield();
+            }
+
             __android_log_print(ANDROID_LOG_INFO, "AllocProbe", "==== requested %llu MB so far, RSS %ld MB",
                 static_cast<unsigned long long>(now / (1024 * 1024)), rss_mb());
 
@@ -183,13 +197,13 @@ namespace {
                     print_frame(f, s.frames[f]);
                 }
             }
+
+            leave();
         }
     }
 
     __attribute__((constructor)) void start_probe() {
-        in_probe = true;
         std::thread(reporter).detach();
-        in_probe = false;
     }
 }
 
