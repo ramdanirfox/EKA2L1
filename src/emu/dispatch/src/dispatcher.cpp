@@ -288,6 +288,12 @@ namespace eka2l1::dispatch {
             LOG_TRACE(HLE_DISPATCHER, "Calling 0x{:X}", function_ord);
         }*/
 
+        if (sys->get_kernel_system()->get_config()->log_ipc && (function_ord >= 0x40) && (function_ord <= 0x52)) {
+            arm::core *cpu = sys->get_cpu();
+            LOG_TRACE(HLE_DISPATCHER, "  audio 0x{:X} args: r0=0x{:X} r1=0x{:X} r2=0x{:X} r3=0x{:X}", function_ord, cpu->get_reg(0),
+                cpu->get_reg(1), cpu->get_reg(2), cpu->get_reg(3));
+        }
+
         dispatch_find_result->second.first(sys, sys->get_kernel_system()->crr_process(), sys->get_cpu());
 
         if (sys->get_kernel_system()->get_config()->log_ipc) {

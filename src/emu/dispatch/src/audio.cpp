@@ -1043,12 +1043,15 @@ namespace eka2l1::dispatch {
                 // that streams small buffers - Asphalt 2 writes 32ms at a time - runs its ring
                 // buffer dry after a couple of missed turns, which is heard as stuttering audio.
                 if (!kern->try_lock()) {
+                    LOG_TRACE(HLE_AUD, "Stream {} buffer-ready callback: kernel busy, deferred", stream_handle);
                     dispatcher->defer_stream_buffer_notify(stream_handle);
                     return true;
                 }
 
                 {
                     const std::lock_guard<std::mutex> guard(epoc_stream->lock_);
+                    LOG_TRACE(HLE_AUD, "Stream {} buffer-ready callback: completing (request {})", stream_handle,
+                        epoc_stream->copied_info_.empty() ? "none pending" : "pending");
                     complete_audio_notify_if_alive_locked(kern, epoc_stream->copied_info_);
                 }
 
