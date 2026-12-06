@@ -311,13 +311,19 @@ namespace eka2l1 {
         std::uint8_t *custom_message_buf = nullptr;
         std::size_t custom_message_size = 0;
 
-        if (kern->get_epoc_version() < epocver::epoc81a) {
-            struct active_view_fundamental_info {
-                ui::view::view_id app_id_;
-                epoc::uid custom_message_id_;
-                std::uint32_t custom_message_size_;
-            };
+        struct active_view_fundamental_info {
+            ui::view::view_id app_id_;
+            epoc::uid custom_message_id_;
+            std::uint32_t custom_message_size_;
+        };
 
+        // The older layout packs the view id, message id and message size into descriptor 0. A client of that
+        // age sends all of them; an OS 8.0 build sends just the 8-byte view id there, with the message id and
+        // message in the arguments that follow (the layout of the later OS). Reading the whole struct out of
+        // such a short descriptor takes whatever lies past its end for the message size, which allocated
+        // gigabytes on Android.
+        if ((kern->get_epoc_version() < epocver::epoc81a)
+            && (ctx->get_argument_data_size(0) >= sizeof(active_view_fundamental_info))) {
             std::optional<active_view_fundamental_info> info = ctx->get_argument_data_from_descriptor<active_view_fundamental_info>(0);
             if (!info) {
                 ctx->complete(epoc::error_argument);
@@ -326,8 +332,10 @@ namespace eka2l1 {
 
             id = info->app_id_;
             custom_message_id = info->custom_message_id_;
-            custom_message_size = info->custom_message_size_;
             custom_message_buf = ctx->get_descriptor_argument_ptr(1);
+
+            // The message cannot be longer than the descriptor that carries it.
+            custom_message_size = std::min<std::size_t>(info->custom_message_size_, ctx->get_argument_data_size(1));
         } else {
             custom_message_id = ctx->get_argument_value<epoc::uid>(1);
             custom_message_buf = ctx->get_descriptor_argument_ptr(2);
