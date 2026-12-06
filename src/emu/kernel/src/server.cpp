@@ -135,6 +135,16 @@ namespace eka2l1::service {
 
         if (notify_owner) {
             request_own_thread->signal_request();
+
+            // Experiment: a client that sends a message and carries on without blocking must not outrun a
+            // server of the same priority. Real devices answer such a request before the client's next
+            // active object gets to run; the equal-priority round robin here only did that by chance.
+            kernel::thread *client = kern->crr_thread();
+
+            if (client && !is_hle() && (client != request_own_thread)
+                && (request_own_thread->current_real_priority() >= client->current_real_priority())) {
+                client->expire_timeslice();
+            }
         }
 
         request_own_thread->decrease_access_count();

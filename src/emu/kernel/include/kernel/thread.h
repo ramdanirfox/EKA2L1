@@ -318,6 +318,11 @@ namespace eka2l1 {
                 return time;
             }
 
+            // Let the next ready thread of the same priority run at the next reschedule.
+            void expire_timeslice() {
+                time = 0;
+            }
+
             int get_execution_budget() const {
                 // A lone expired thread can run without losing its pending rotation.
                 return time ? time : timeslice;
