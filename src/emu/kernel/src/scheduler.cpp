@@ -23,6 +23,7 @@
 #include <common/algorithm.h>
 #include <common/configure.h>
 #include <common/log.h>
+#include <config/config.h>
 
 #include <functional>
 #include <mutex>
@@ -185,6 +186,14 @@ namespace eka2l1::kernel {
 
             dequeue_thread_from_ready(next_thread);
             next_thread = next_ready_thread();
+        }
+
+        if (kern->get_config()->log_ipc && next_thread
+            && ((crr_thread != next_thread) || (next_thread->scheduler_link.next != next_thread))) {
+            LOG_TRACE(KERNEL, "Reschedule: {} (priority {}, time {}) -> {} (priority {}, time {}, shares queue: {})",
+                crr_thread ? crr_thread->name() : std::string("none"), crr_thread ? crr_thread->real_priority : -1,
+                crr_thread ? crr_thread->time : -1, next_thread->name(), next_thread->real_priority, next_thread->time,
+                next_thread->scheduler_link.next != next_thread);
         }
 
         switch_context(crr_thread, next_thread);
