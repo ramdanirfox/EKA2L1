@@ -4164,6 +4164,17 @@ namespace eka2l1::epoc {
 
             const address sp = cpu->get_sp();
 
+            LOG_TRACE(KERNEL, "  r5-r12: 0x{:X} 0x{:X} 0x{:X} 0x{:X} 0x{:X} 0x{:X} 0x{:X} 0x{:X}", cpu->get_reg(5), cpu->get_reg(6),
+                cpu->get_reg(7), cpu->get_reg(8), cpu->get_reg(9), cpu->get_reg(10), cpu->get_reg(11), cpu->get_reg(12));
+
+            for (std::uint32_t i = 0; i < 24; i += 4) {
+                const std::uint32_t *w = eka2l1::ptr<std::uint32_t>(sp + i * 4).get(pr);
+
+                if (w) {
+                    LOG_TRACE(KERNEL, "  stack raw [+0x{:X}]: 0x{:X} 0x{:X} 0x{:X} 0x{:X}", i * 4, w[0], w[1], w[2], w[3]);
+                }
+            }
+
             for (std::uint32_t i = 0; i < 192; i++) {
                 const std::uint32_t *word = eka2l1::ptr<std::uint32_t>(sp + i * 4).get(pr);
 

@@ -28,6 +28,7 @@
 #include <dispatch/screen.h>
 #include <kernel/kernel.h>
 #include <kernel/process.h>
+#include <kernel/thread.h>
 #include <services/window/window.h>
 #include <utils/err.h>
 #include <utils/event.h>
@@ -288,6 +289,13 @@ namespace eka2l1::dispatch {
         }*/
 
         dispatch_find_result->second.first(sys, sys->get_kernel_system()->crr_process(), sys->get_cpu());
+
+        if (sys->get_kernel_system()->get_config()->log_ipc) {
+            kernel::thread *thr = sys->get_kernel_system()->crr_thread();
+            LOG_TRACE(HLE_DISPATCHER, "{} called {} (0x{:X}) -> r0 = {} (0x{:X})", thr ? thr->name() : std::string("?"),
+                dispatch_find_result->second.second ? dispatch_find_result->second.second : "?", function_ord,
+                static_cast<std::int32_t>(sys->get_cpu()->get_reg(0)), sys->get_cpu()->get_reg(0));
+        }
     }
 
     void dispatcher::shutdown(drivers::graphics_driver *driver) {
