@@ -692,6 +692,20 @@ public class EmulatorCamera {
                             }
 
                             onFrameViewfinderDelivered(index, buffer, buffer.length);
+                        } else if (requestedFormat == FORMAT_DRIVER_ARGB8888) {
+                            // Plain ARGB8888 is accepted above, so it needs its own branch: without it every
+                            // frame was closed unread and the guest never saw one. Tightly packed R,G,B,A bytes,
+                            // the order the analyzer produces (OUTPUT_IMAGE_FORMAT_RGBA_8888).
+                            int byteWidth = sizeFinned.getWidth() * 4;
+                            byte []buffer = new byte[byteWidth * sizeFinned.getHeight()];
+
+                            for (int j = 0; j < sizeFinned.getHeight(); j++) {
+                                for (int i = 0; i < byteWidth; i++) {
+                                    buffer[j * byteWidth + i] = imageBuffer.get(j * stride + i);
+                                }
+                            }
+
+                            onFrameViewfinderDelivered(index, buffer, buffer.length);
                         }
 
                         image.close();
