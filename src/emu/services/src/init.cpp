@@ -134,7 +134,9 @@
 
 namespace eka2l1::epoc {
     epoc::locale get_locale_info() {
-        epoc::locale locale;
+        // Value-initialize: the guest reads this whole structure, and the fields that are not set below
+        // (the language downgrade list among them) must not carry whatever the host stack held.
+        epoc::locale locale{};
 
         // TODO: Move to common
 #if EKA2L1_PLATFORM(WIN32)
